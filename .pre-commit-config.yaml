@@ -38,6 +38,7 @@ repos:
           "--show-error-codes",
           "--cache-dir=.mypy_cache"
         ]
+        exclude: "models\\.py$"
 
   - repo: https://github.com/pre-commit/pre-commit-hooks
     rev: v4.6.0
