@@ -1,0 +1,108 @@
+import base64
+
+from crud import (
+    create_activity,
+    delete_activity,
+    get_activities,
+    get_activity,
+    update_activity,
+)
+from dotenv import load_dotenv
+from fastapi import Depends, FastAPI, File, HTTPException, UploadFile, status
+from models import Base
+from schemas import ActivityCreate, ActivityResponse, ActivityUpdate
+from sqlalchemy import create_engine
+from sqlalchemy.orm import Session, sessionmaker
+
+load_dotenv()
+
+SQLALCHEMY_DATABASE_URL = "sqlite:///./activities.db"
+
+engine = create_engine(
+    SQLALCHEMY_DATABASE_URL, connect_args={"check_same_thread": False}
+)
+SessionLocal = sessionmaker(autocommit=False, autoflush=False, bind=engine)
+
+Base.metadata.create_all(bind=engine)
+
+app = FastAPI(title="活动服务", description="校园活动平台活动管理服务")
+
+
+def get_db():
+    db = SessionLocal()
+    try:
+        yield db
+    finally:
+        db.close()
+
+
+@app.post("/api/activities", response_model=ActivityResponse)
+def create_new_activity(activity: ActivityCreate, db: Session = Depends(get_db)):
+    return create_activity(db=db, activity=activity)
+
+
+@app.get("/api/activities", response_model=list[ActivityResponse])
+def read_activities(skip: int = 0, limit: int = 10, db: Session = Depends(get_db)):
+    activities = get_activities(db, skip=skip, limit=limit)
+    result = []
+    for activity in activities:
+        response = ActivityResponse.from_orm(activity)
+        if activity.poster:
+            response.poster = base64.b64encode(activity.poster).decode("utf-8")
+        result.append(response)
+    return result
+
+
+@app.get("/api/activities/{activity_id}", response_model=ActivityResponse)
+def read_activity(activity_id: int, db: Session = Depends(get_db)):
+    db_activity = get_activity(db, activity_id=activity_id)
+    if db_activity is None:
+        raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="活动不存在")
+    response = ActivityResponse.from_orm(db_activity)
+    if db_activity.poster:
+        response.poster = base64.b64encode(db_activity.poster).decode("utf-8")
+    return response
+
+
+@app.put("/api/activities/{activity_id}", response_model=ActivityResponse)
+def update_existing_activity(
+    activity_id: int, activity_update: ActivityUpdate, db: Session = Depends(get_db)
+):
+    db_activity = get_activity(db, activity_id=activity_id)
+    if db_activity is None:
+        raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="活动不存在")
+    return update_activity(
+        db=db, db_activity=db_activity, activity_update=activity_update
+    )
+
+
+@app.delete("/api/activities/{activity_id}")
+def delete_existing_activity(activity_id: int, db: Session = Depends(get_db)):
+    db_activity = get_activity(db, activity_id=activity_id)
+    if db_activity is None:
+        raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="活动不存在")
+    delete_activity(db=db, db_activity=db_activity)
+    return {"message": "活动删除成功"}
+
+
+@app.post("/api/activities/{activity_id}/poster")
+def upload_poster(
+    activity_id: int, file: UploadFile = File(...), db: Session = Depends(get_db)
+):
+    db_activity = get_activity(db, activity_id=activity_id)
+    if db_activity is None:
+        raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="活动不存在")
+    db_activity.poster = file.file.read()
+    db.commit()
+    db.refresh(db_activity)
+    return {"message": "海报上传成功"}
+
+
+@app.get("/api/activities/{activity_id}/poster")
+def get_poster(activity_id: int, db: Session = Depends(get_db)):
+    db_activity = get_activity(db, activity_id=activity_id)
+    if db_activity is None:
+        raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="活动不存在")
+    if db_activity.poster is None:
+        raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="海报不存在")
+    return {"poster": base64.b64encode(db_activity.poster).decode("utf-8")}
