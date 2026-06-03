@@ -28,13 +28,13 @@ export default function CreateActivity({ user }) {
         creator_id: user.id,
       };
       const response = await activityAPI.create(activityData);
-      
+
       if (poster) {
         const formData = new FormData();
         formData.append('file', poster);
         await activityAPI.uploadPoster(response.data.id, formData);
       }
-      
+
       navigate('/');
     } catch (err) {
       setError(err.response?.data?.detail || '创建活动失败');

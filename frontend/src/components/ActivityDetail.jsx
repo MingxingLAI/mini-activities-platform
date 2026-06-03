@@ -33,7 +33,7 @@ export default function ActivityDetail({ user }) {
       const response = await registrationAPI.getUserRegistrations(user.id);
       const userRegistrations = response.data;
       setRegistered(userRegistrations.some(r => r.activity_id === parseInt(id)));
-      
+
       const activityResponse = await registrationAPI.getActivityRegistrations(id);
       setRegistrationCount(activityResponse.data.length);
     } catch (err) {

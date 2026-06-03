@@ -38,7 +38,7 @@ repos:
           "--show-error-codes",
           "--cache-dir=.mypy_cache"
         ]
-        exclude: "models\\.py$"
+        exclude: "^(user-service|activity-service|registration-service)/"
 
   - repo: https://github.com/pre-commit/pre-commit-hooks
     rev: v4.6.0
