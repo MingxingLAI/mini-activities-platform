@@ -1,0 +1,80 @@
+version: '3.8'
+
+services:
+  consul:
+    image: consul:latest
+    container_name: consul
+    ports:
+      - "${CONSUL_PORT}:8500"
+    command: "agent -server -bootstrap-expect=1 -ui -client=0.0.0.0"
+    networks:
+      - campus-network
+
+  nginx:
+    image: nginx:latest
+    container_name: nginx-gateway
+    ports:
+      - "${NGINX_PORT}:80"
+    volumes:
+      - ./nginx/nginx.conf:/etc/nginx/nginx.conf
+    depends_on:
+      - consul
+      - user-service
+      - activity-service
+      - registration-service
+    networks:
+      - campus-network
+
+  user-service:
+    build: ./user-service
+    container_name: user-service
+    ports:
+      - "${USER_SERVICE_PORT}:8000"
+    environment:
+      - JWT_SECRET_KEY=${JWT_SECRET_KEY}
+      - CONSUL_HOST=consul
+      - CONSUL_PORT=8500
+    depends_on:
+      - consul
+    networks:
+      - campus-network
+
+  activity-service:
+    build: ./activity-service
+    container_name: activity-service
+    ports:
+      - "${ACTIVITY_SERVICE_PORT}:8000"
+    environment:
+      - CONSUL_HOST=consul
+      - CONSUL_PORT=8500
+    depends_on:
+      - consul
+    networks:
+      - campus-network
+
+  registration-service:
+    build: ./registration-service
+    container_name: registration-service
+    ports:
+      - "${REGISTRATION_SERVICE_PORT}:8000"
+    environment:
+      - CONSUL_HOST=consul
+      - CONSUL_PORT=8500
+    depends_on:
+      - consul
+    networks:
+      - campus-network
+
+  frontend:
+    build: ./frontend
+    container_name: frontend
+    ports:
+      - "${FRONTEND_PORT}:3000"
+    depends_on:
+      - nginx
+    networks:
+      - campus-network
+
+networks:
+  campus-network:
+    driver: bridge

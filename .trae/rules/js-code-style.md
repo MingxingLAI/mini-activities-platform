@@ -328,11 +328,11 @@ const hero = {
 class Foo {
   public static count = 0;
   private name: string;
-  
+
   public constructor(name: string) {
     this.name = name;
   }
-  
+
   public getName(): string {
     return this.name;
   }
@@ -424,4 +424,4 @@ async function foo() {
 1. 【必须】级别严格执行，违反会导致构建失败
 2. 【推荐】级别尽量遵循，特殊情况可以豁免
 3. 【可选】级别作为参考，提升代码质量
-4. 保持代码风格的一致性是最重要的原则 
+4. 保持代码风格的一致性是最重要的原则
