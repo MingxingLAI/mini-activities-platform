@@ -9,7 +9,7 @@ from fastapi.security import OAuth2PasswordBearer
 from jose import JWTError, jwt
 from models import Base, User
 from pydantic import BaseModel
-from schemas import Token, UserCreate, UserResponse, UserUpdate
+from schemas import UserCreate, UserResponse, UserUpdate
 from sqlalchemy import create_engine
 from sqlalchemy.orm import Session, sessionmaker
 
@@ -88,7 +88,7 @@ class LoginRequest(BaseModel):
     password: str
 
 
-@app.post("/api/users/login", response_model=Token)
+@app.post("/api/users/login")
 def login_for_access_token(login_request: LoginRequest, db: Session = Depends(get_db)):
     user = get_user_by_username(db, username=login_request.username)
     if not user or not verify_password(login_request.password, user.password):
@@ -101,7 +101,8 @@ def login_for_access_token(login_request: LoginRequest, db: Session = Depends(ge
     access_token = create_access_token(
         data={"sub": user.username}, expires_delta=access_token_expires
     )
-    return {"access_token": access_token, "token_type": "bearer"}
+    user_response = UserResponse.from_orm(user)
+    return {"access_token": access_token, "token_type": "bearer", "user": user_response}
 
 
 @app.get("/api/users/me", response_model=UserResponse)

@@ -29,6 +29,8 @@ class ActivityResponse(ActivityBase):
     creator_id: int
     created_at: datetime
     poster: Optional[str] = None
+    registered_count: int = 0
+    remaining_spots: int = 0
 
     class Config:
         from_attributes = True

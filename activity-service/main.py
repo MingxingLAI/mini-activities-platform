@@ -1,5 +1,6 @@
 import base64
 
+import requests
 from crud import (
     create_activity,
     delete_activity,
@@ -41,6 +42,18 @@ def create_new_activity(activity: ActivityCreate, db: Session = Depends(get_db))
     return create_activity(db=db, activity=activity)
 
 
+def get_registered_count(activity_id: int) -> int:
+    try:
+        response = requests.get(
+            f"http://registration-service:8000/api/activities/{activity_id}/registrations"
+        )
+        if response.status_code == 200:
+            return len(response.json())
+    except Exception:
+        pass
+    return 0
+
+
 @app.get("/api/activities", response_model=list[ActivityResponse])
 def read_activities(skip: int = 0, limit: int = 10, db: Session = Depends(get_db)):
     activities = get_activities(db, skip=skip, limit=limit)
@@ -49,6 +62,10 @@ def read_activities(skip: int = 0, limit: int = 10, db: Session = Depends(get_db
         response = ActivityResponse.from_orm(activity)
         if activity.poster:
             response.poster = base64.b64encode(activity.poster).decode("utf-8")
+        response.registered_count = get_registered_count(activity.id)
+        response.remaining_spots = max(
+            0, activity.max_participants - response.registered_count
+        )
         result.append(response)
     return result
 
@@ -61,6 +78,10 @@ def read_activity(activity_id: int, db: Session = Depends(get_db)):
     response = ActivityResponse.from_orm(db_activity)
     if db_activity.poster:
         response.poster = base64.b64encode(db_activity.poster).decode("utf-8")
+    response.registered_count = get_registered_count(activity_id)
+    response.remaining_spots = max(
+        0, db_activity.max_participants - response.registered_count
+    )
     return response
 
 

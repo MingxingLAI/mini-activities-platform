@@ -30,6 +30,8 @@ services:
     container_name: user-service
     ports:
       - "${USER_SERVICE_PORT}:8000"
+    volumes:
+      - ./user-service/users.db:/app/users.db
     environment:
       - JWT_SECRET_KEY=${JWT_SECRET_KEY}
       - CONSUL_HOST=consul
@@ -44,6 +46,8 @@ services:
     container_name: activity-service
     ports:
       - "${ACTIVITY_SERVICE_PORT}:8000"
+    volumes:
+      - ./activity-service/activities.db:/app/activities.db
     environment:
       - CONSUL_HOST=consul
       - CONSUL_PORT=8500
@@ -57,6 +61,8 @@ services:
     container_name: registration-service
     ports:
       - "${REGISTRATION_SERVICE_PORT}:8000"
+    volumes:
+      - ./registration-service/registrations.db:/app/registrations.db
     environment:
       - CONSUL_HOST=consul
       - CONSUL_PORT=8500

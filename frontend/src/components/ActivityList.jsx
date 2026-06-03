@@ -87,7 +87,8 @@ export default function ActivityList() {
             </div>
             <div className="flex justify-between items-center">
               <span className="text-sm text-gray-500">
-                剩余名额: <span className="text-blue-600 font-semibold">{activity.max_participants}</span>
+                剩余名额: <span className={`font-semibold ${activity.remaining_spots > 0 ? 'text-blue-600' : 'text-red-600'}`}>{activity.remaining_spots}</span>
+                <span className="text-gray-400">/ {activity.max_participants}</span>
               </span>
               <Link
                 to={`/activity/${activity.id}`}
