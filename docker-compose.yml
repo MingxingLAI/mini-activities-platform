@@ -2,7 +2,7 @@ version: '3.8'
 
 services:
   consul:
-    image: consul:latest
+    image: consul:1.15
     container_name: consul
     ports:
       - "${CONSUL_PORT}:8500"
@@ -11,7 +11,7 @@ services:
       - campus-network
 
   nginx:
-    image: nginx:latest
+    image: nginx:alpine
     container_name: nginx-gateway
     ports:
       - "${NGINX_PORT}:80"
