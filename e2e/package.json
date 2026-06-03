@@ -1,0 +1,17 @@
+{
+  "name": "campus-activity-e2e",
+  "version": "1.0.0",
+  "description": "端到端测试套件",
+  "scripts": {
+    "test": "playwright test",
+    "test:user": "playwright test user-service.spec.ts",
+    "test:activity": "playwright test activity-service.spec.ts",
+    "test:registration": "playwright test registration-service.spec.ts",
+    "test:all": "playwright test",
+    "report": "playwright show-report"
+  },
+  "devDependencies": {
+    "@playwright/test": "^1.42.0",
+    "@types/node": "^20.11.0"
+  }
+}
