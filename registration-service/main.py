@@ -5,6 +5,7 @@ from crud import (
     count_registrations_by_activity,
     create_registration,
     delete_registration,
+    delete_registrations_by_activity,
     get_registration,
     get_registration_by_activity_and_user,
     get_registrations_by_activity,
@@ -118,3 +119,11 @@ def cancel_registration_by_user(
         raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="报名不存在")
     delete_registration(db=db, registration=db_registration)
     return {"message": "取消报名成功"}
+
+
+@app.delete("/api/activities/{activity_id}/registrations")
+def delete_all_registrations_by_activity(
+    activity_id: int, db: Session = Depends(get_db)
+):
+    deleted_count = delete_registrations_by_activity(db, activity_id=activity_id)
+    return {"message": f"成功删除 {deleted_count} 条报名记录"}

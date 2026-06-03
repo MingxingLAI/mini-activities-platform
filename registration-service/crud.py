@@ -59,3 +59,11 @@ def count_registrations_by_activity(db: Session, activity_id: int) -> int:
 def delete_registration(db: Session, registration: Registration) -> None:
     db.delete(registration)
     db.commit()
+
+
+def delete_registrations_by_activity(db: Session, activity_id: int) -> int:
+    count = (
+        db.query(Registration).filter(Registration.activity_id == activity_id).delete()
+    )
+    db.commit()
+    return count

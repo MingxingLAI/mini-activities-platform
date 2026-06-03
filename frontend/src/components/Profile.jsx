@@ -1,4 +1,4 @@
-import { useState, useEffect } from 'react';
+import { useState, useEffect, useRef } from 'react';
 import { Link } from 'react-router-dom';
 import { activityAPI, registrationAPI } from '../api';
 
@@ -6,6 +6,8 @@ export default function Profile({ user }) {
   const [registrations, setRegistrations] = useState([]);
   const [activities, setActivities] = useState([]);
   const [loading, setLoading] = useState(true);
+  const [uploadingActivityId, setUploadingActivityId] = useState(null);
+  const fileInputRef = useRef(null);
 
   useEffect(() => {
     if (user) {
@@ -17,14 +19,18 @@ export default function Profile({ user }) {
   const fetchRegistrations = async () => {
     try {
       const response = await registrationAPI.getUserRegistrations(user.id);
-      const activityIds = response.data.map(r => r.activity_id);
-      const activityDetails = await Promise.all(
-        activityIds.map(id => activityAPI.get(id))
-      );
-      const registrationsWithDetails = response.data.map((reg, index) => ({
-        ...reg,
-        activity: activityDetails[index]?.data || null,
-      }));
+      const registrationsWithDetails = [];
+      for (const reg of response.data) {
+        try {
+          const activityResponse = await activityAPI.get(reg.activity_id);
+          registrationsWithDetails.push({
+            ...reg,
+            activity: activityResponse.data,
+          });
+        } catch (err) {
+          console.warn(`活动 ${reg.activity_id} 不存在或已删除，跳过`);
+        }
+      }
       setRegistrations(registrationsWithDetails);
     } catch (err) {
       console.error('获取报名记录失败:', err);
@@ -40,6 +46,26 @@ export default function Profile({ user }) {
     } catch (err) {
       console.error('获取用户活动失败:', err);
       setLoading(false);
+    }
+  };
+
+  const handlePosterUpload = async (activityId, event) => {
+    const file = event.target.files[0];
+    if (!file) return;
+
+    setUploadingActivityId(activityId);
+    try {
+      const formData = new FormData();
+      formData.append('file', file);
+      await activityAPI.uploadPoster(activityId, formData);
+      await fetchUserActivities();
+    } catch (err) {
+      console.error('上传海报失败:', err);
+    } finally {
+      setUploadingActivityId(null);
+      if (fileInputRef.current) {
+        fileInputRef.current.value = '';
+      }
     }
   };
 
@@ -144,7 +170,7 @@ export default function Profile({ user }) {
             {activities.map((activity) => (
               <div key={activity.id} className="flex items-center justify-between p-4 bg-gray-50 rounded-lg">
                 <div className="flex items-center">
-                  <div className="w-12 h-12 bg-gray-200 rounded-lg flex items-center justify-center mr-4">
+                  <div className="relative w-12 h-12 bg-gray-200 rounded-lg flex items-center justify-center mr-4">
                     {activity.poster ? (
                       <img
                         src={`data:image/jpeg;base64,${activity.poster}`}
@@ -156,6 +182,14 @@ export default function Profile({ user }) {
                         <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={1.5} d="M8 7V3m8 4V3m-9 8h10M5 21h14a2 2 0 002-2V7a2 2 0 00-2-2H5a2 2 0 00-2 2v12a2 2 0 002 2z" />
                       </svg>
                     )}
+                    <label className="absolute inset-0 cursor-pointer opacity-0 hover:opacity-100 transition-opacity">
+                      <input
+                        type="file"
+                        accept="image/*"
+                        onChange={(e) => handlePosterUpload(activity.id, e)}
+                        className="hidden"
+                      />
+                    </label>
                   </div>
                   <div>
                     <h4 className="font-medium text-gray-800">
@@ -166,7 +200,21 @@ export default function Profile({ user }) {
                     <p className="text-sm text-gray-500">{formatDate(activity.start_time)} · {activity.location}</p>
                   </div>
                 </div>
-                <span className="text-sm text-blue-600 font-medium">管理员</span>
+                <div className="flex items-center gap-3">
+                  <label className="flex items-center gap-1 text-sm text-blue-600 hover:text-blue-700 cursor-pointer transition-colors">
+                    <svg className="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                      <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M4 16l4.586-4.586a2 2 0 012.828 0L16 16m-2-2l1.586-1.586a2 2 0 012.828 0L20 14m-6-6h.01M6 20h12a2 2 0 002-2V6a2 2 0 00-2-2H6a2 2 0 00-2 2v12a2 2 0 002 2z" />
+                    </svg>
+                    {uploadingActivityId === activity.id ? '上传中...' : '修改海报'}
+                    <input
+                      type="file"
+                      accept="image/*"
+                      onChange={(e) => handlePosterUpload(activity.id, e)}
+                      className="hidden"
+                    />
+                  </label>
+                  <span className="text-sm text-blue-600 font-medium">管理员</span>
+                </div>
               </div>
             ))}
           </div>

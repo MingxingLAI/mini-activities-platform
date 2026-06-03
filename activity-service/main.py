@@ -59,9 +59,24 @@ def read_activities(skip: int = 0, limit: int = 10, db: Session = Depends(get_db
     activities = get_activities(db, skip=skip, limit=limit)
     result = []
     for activity in activities:
-        response = ActivityResponse.from_orm(activity)
-        if activity.poster:
-            response.poster = base64.b64encode(activity.poster).decode("utf-8")
+        activity_dict = {
+            "id": activity.id,
+            "title": activity.title,
+            "description": activity.description,
+            "start_time": activity.start_time,
+            "location": activity.location,
+            "max_participants": activity.max_participants,
+            "creator_id": activity.creator_id,
+            "created_at": activity.created_at,
+            "poster": (
+                base64.b64encode(activity.poster).decode("utf-8")
+                if activity.poster
+                else None
+            ),
+            "registered_count": 0,
+            "remaining_spots": 0,
+        }
+        response = ActivityResponse(**activity_dict)
         response.registered_count = get_registered_count(activity.id)
         response.remaining_spots = max(
             0, activity.max_participants - response.registered_count
@@ -75,9 +90,24 @@ def read_activity(activity_id: int, db: Session = Depends(get_db)):
     db_activity = get_activity(db, activity_id=activity_id)
     if db_activity is None:
         raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="活动不存在")
-    response = ActivityResponse.from_orm(db_activity)
-    if db_activity.poster:
-        response.poster = base64.b64encode(db_activity.poster).decode("utf-8")
+    activity_dict = {
+        "id": db_activity.id,
+        "title": db_activity.title,
+        "description": db_activity.description,
+        "start_time": db_activity.start_time,
+        "location": db_activity.location,
+        "max_participants": db_activity.max_participants,
+        "creator_id": db_activity.creator_id,
+        "created_at": db_activity.created_at,
+        "poster": (
+            base64.b64encode(db_activity.poster).decode("utf-8")
+            if db_activity.poster
+            else None
+        ),
+        "registered_count": 0,
+        "remaining_spots": 0,
+    }
+    response = ActivityResponse(**activity_dict)
     response.registered_count = get_registered_count(activity_id)
     response.remaining_spots = max(
         0, db_activity.max_participants - response.registered_count
@@ -102,6 +132,14 @@ def delete_existing_activity(activity_id: int, db: Session = Depends(get_db)):
     db_activity = get_activity(db, activity_id=activity_id)
     if db_activity is None:
         raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="活动不存在")
+
+    try:
+        requests.delete(
+            f"http://registration-service:8000/api/activities/{activity_id}/registrations"
+        )
+    except Exception as e:
+        print(f"Error deleting registrations for activity {activity_id}: {e}")
+
     delete_activity(db=db, db_activity=db_activity)
     return {"message": "活动删除成功"}
 
