@@ -19,11 +19,14 @@ cd mini-activities-platform
 # 2. 初始化测试数据
 python init_data.py
 
-# 3. 启动服务
-docker-compose up -d
+# 3. 清除缓存并构建
+docker compose build --no-cache
+
+# 4. 启动服务
+docker compose up -d
 
 # 4. 访问网站
-# 浏览器打开: http://x.x.x.x:3000
+# 浏览器打开: http://{ip}:3000
 ```
 
 ## 测试账户

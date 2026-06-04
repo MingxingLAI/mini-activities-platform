@@ -1,0 +1,36 @@
+# 排除 Python 缓存
+__pycache__/
+*.pyc
+*.pyo
+*.pyd
+.Python
+
+# 排除环境变量和配置
+.env
+.env.local
+
+# 排除版本控制
+.git/
+.gitignore
+
+# 排除测试和文档
+tests/
+*.md
+*.txt
+
+# 排除数据库文件
+*.db
+*.sqlite
+
+# 排除日志
+*.log
+
+# 排除 IDE 文件
+.vscode/
+.idea/
+*.swp
+*.swo
+
+# 排除 Docker 相关
+docker-compose*.yml
+Dockerfile*
