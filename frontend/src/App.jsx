@@ -29,9 +29,9 @@ function App() {
 
   return (
     <Router>
-      <div className="min-h-screen bg-gray-100">
+      <div className="min-h-screen bg-white">
         <Header user={user} setUser={setUser} />
-        <main className="max-w-6xl mx-auto px-4 py-8">
+        <main className="max-w-5xl mx-auto px-6 py-12">
           <Routes>
             <Route path="/" element={<ActivityList />} />
             <Route path="/login" element={<Login setUser={setUser} />} />
@@ -41,8 +41,13 @@ function App() {
             <Route path="/profile" element={<Profile user={user} />} />
           </Routes>
         </main>
-        <footer className="bg-gray-800 text-white text-center py-4 mt-8">
-          <p className="text-gray-400">校园活动平台 © 2024</p>
+        <footer className="bg-gray-50 border-t border-gray-100 mt-12">
+          <div className="max-w-5xl mx-auto px-6 py-8">
+            <div className="flex items-center justify-between">
+              <p className="text-gray-400 text-sm">活动平台 © 2024</p>
+              <p className="text-gray-400 text-sm">简约设计</p>
+            </div>
+          </div>
         </footer>
       </div>
     </Router>
