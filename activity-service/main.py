@@ -29,6 +29,11 @@ Base.metadata.create_all(bind=engine)
 app = FastAPI(title="活动服务", description="校园活动平台活动管理服务")
 
 
+@app.get("/health")
+def health_check():
+    return {"status": "healthy"}
+
+
 def get_db():
     db = SessionLocal()
     try:

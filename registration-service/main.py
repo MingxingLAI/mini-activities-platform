@@ -36,6 +36,12 @@ Base.metadata.create_all(bind=engine)
 
 app = FastAPI(title="报名服务", description="校园活动平台报名管理服务")
 
+
+@app.get("/health")
+def health_check():
+    return {"status": "healthy"}
+
+
 ACTIVITY_SERVICE_URL = os.getenv("ACTIVITY_SERVICE_URL", "http://activity-service:8000")
 
 

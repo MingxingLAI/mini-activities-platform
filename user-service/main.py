@@ -30,6 +30,12 @@ Base.metadata.create_all(bind=engine)
 
 app = FastAPI(title="用户服务", description="校园活动平台用户管理服务")
 
+
+@app.get("/health")
+def health_check():
+    return {"status": "healthy"}
+
+
 oauth2_scheme = OAuth2PasswordBearer(tokenUrl="api/users/login")
 
 
