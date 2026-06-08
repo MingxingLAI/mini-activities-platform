@@ -1,7 +1,9 @@
 import os
+import time
 from datetime import datetime, timedelta
 from typing import Optional
 
+import consul
 from crud import create_user, get_user_by_username, update_user, verify_password
 from dotenv import load_dotenv
 from fastapi import Depends, FastAPI, HTTPException, status
@@ -28,7 +30,45 @@ SessionLocal = sessionmaker(autocommit=False, autoflush=False, bind=engine)
 
 Base.metadata.create_all(bind=engine)
 
-app = FastAPI(title="用户服务", description="校园活动平台用户管理服务")
+CONSUL_HOST = os.getenv("CONSUL_HOST", "consul")
+CONSUL_PORT = int(os.getenv("CONSUL_PORT", 8500))
+SERVICE_NAME = os.getenv("SERVICE_NAME", "user-service")
+SERVICE_PORT = int(os.getenv("SERVICE_PORT", 8000))
+
+
+def register_to_consul():
+    max_retries = 10
+    retry_delay = 2
+    for attempt in range(max_retries):
+        try:
+            c = consul.Consul(host=CONSUL_HOST, port=CONSUL_PORT)
+            c.agent.service.register(
+                name=SERVICE_NAME,
+                service_id=f"{SERVICE_NAME}-{SERVICE_PORT}",
+                address=SERVICE_NAME,
+                port=SERVICE_PORT,
+                check=consul.Check.http(
+                    f"http://{SERVICE_NAME}:{SERVICE_PORT}/health", interval="10s"
+                ),
+            )
+            print(f"Successfully registered {SERVICE_NAME} to Consul")
+            return
+        except Exception as e:
+            print(f"Failed to register to Consul (attempt {attempt + 1}/{max_retries}): {e}")
+            time.sleep(retry_delay)
+    print("Failed to register to Consul after all retries")
+
+
+async def lifespan(app: FastAPI):
+    register_to_consul()
+    yield
+
+
+app = FastAPI(
+    title="用户服务",
+    description="校园活动平台用户管理服务",
+    lifespan=lifespan
+)
 
 
 @app.get("/health")

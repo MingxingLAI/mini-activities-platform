@@ -1,5 +1,8 @@
 import base64
+import os
+import time
 
+import consul
 import requests
 from crud import (
     create_activity,
@@ -26,7 +29,57 @@ SessionLocal = sessionmaker(autocommit=False, autoflush=False, bind=engine)
 
 Base.metadata.create_all(bind=engine)
 
-app = FastAPI(title="活动服务", description="校园活动平台活动管理服务")
+CONSUL_HOST = os.getenv("CONSUL_HOST", "consul")
+CONSUL_PORT = int(os.getenv("CONSUL_PORT", 8500))
+SERVICE_NAME = os.getenv("SERVICE_NAME", "activity-service")
+SERVICE_PORT = int(os.getenv("SERVICE_PORT", 8000))
+
+
+def register_to_consul():
+    max_retries = 10
+    retry_delay = 2
+    for attempt in range(max_retries):
+        try:
+            c = consul.Consul(host=CONSUL_HOST, port=CONSUL_PORT)
+            c.agent.service.register(
+                name=SERVICE_NAME,
+                service_id=f"{SERVICE_NAME}-{SERVICE_PORT}",
+                address=SERVICE_NAME,
+                port=SERVICE_PORT,
+                check=consul.Check.http(
+                    f"http://{SERVICE_NAME}:{SERVICE_PORT}/health", interval="10s"
+                ),
+            )
+            print(f"Successfully registered {SERVICE_NAME} to Consul")
+            return
+        except Exception as e:
+            print(f"Failed to register to Consul (attempt {attempt + 1}/{max_retries}): {e}")
+            time.sleep(retry_delay)
+    print("Failed to register to Consul after all retries")
+
+
+def get_service_url(service_name):
+    try:
+        c = consul.Consul(host=CONSUL_HOST, port=CONSUL_PORT)
+        index, services = c.health.service(service_name, passing=True)
+        if services:
+            service = services[0]["Service"]
+            return f"http://{service['Address']}:{service['Port']}"
+    except Exception as e:
+        print(f"Failed to discover service {service_name}: {e}")
+    return f"http://{service_name}:8000"
+
+
+async def lifespan(app: FastAPI):
+    register_to_consul()
+    yield
+
+
+app = FastAPI(
+    title="活动服务",
+    description="校园活动平台活动管理服务",
+    lifespan=lifespan
+)
 
 
 @app.get("/health")
@@ -49,8 +102,9 @@ def create_new_activity(activity: ActivityCreate, db: Session = Depends(get_db))
 
 def get_registered_count(activity_id: int) -> int:
     try:
+        registration_service_url = get_service_url("registration-service")
         response = requests.get(
-            f"http://registration-service:8000/api/activities/{activity_id}/registrations"
+            f"{registration_service_url}/api/activities/{activity_id}/registrations"
         )
         if response.status_code == 200:
             return len(response.json())
@@ -139,8 +193,9 @@ def delete_existing_activity(activity_id: int, db: Session = Depends(get_db)):
         raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="活动不存在")
 
     try:
+        registration_service_url = get_service_url("registration-service")
         requests.delete(
-            f"http://registration-service:8000/api/activities/{activity_id}/registrations"
+            f"{registration_service_url}/api/activities/{activity_id}/registrations"
         )
     except Exception as e:
         print(f"Error deleting registrations for activity {activity_id}: {e}")
